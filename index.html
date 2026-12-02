@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Gift Exchange</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <h1><span aria-hidden="true">🎁</span> Secret Gift Exchange</h1>
+    <p>Draw names, then email each person who they'll give a present to.</p>
+  </header>
+
+  <main id="main">
+    <div class="tabs" role="tablist" aria-label="Steps">
+      <button type="button" role="tab" id="tab-people" aria-controls="panel-people" aria-selected="true">
+        <span class="step">1</span> People <span class="badge" id="people-count">0</span>
+      </button>
+      <button type="button" role="tab" id="tab-rules" aria-controls="panel-rules" aria-selected="false" tabindex="-1">
+        <span class="step">2</span> Rules <span class="badge" id="rules-count">0</span>
+      </button>
+      <button type="button" role="tab" id="tab-email" aria-controls="panel-email" aria-selected="false" tabindex="-1">
+        <span class="step">3</span> Email setup <span class="badge" id="email-badge" aria-label="not set up">–</span>
+      </button>
+      <button type="button" role="tab" id="tab-draw" aria-controls="panel-draw" aria-selected="false" tabindex="-1">
+        <span class="step">4</span> Draw &amp; send
+      </button>
+    </div>
+
+    <p id="lock-banner" class="banner" hidden>
+      🔒 Emails have been sent for this draw, so people and rules are locked.
+      Use <strong>Start over</strong> on the Draw tab to begin a new exchange.
+    </p>
+
+    <!-- Step 1: participants -->
+    <section class="panel" role="tabpanel" id="panel-people" aria-labelledby="tab-people" tabindex="0">
+      <h2>Who's taking part?</h2>
+      <form id="add-person-form" class="add-form" novalidate>
+        <div class="field">
+          <label for="person-name">Name</label>
+          <input id="person-name" name="name" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="person-email">Email</label>
+          <input id="person-email" name="email" type="email" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn primary">Add person</button>
+      </form>
+
+      <details class="bulk">
+        <summary>Add many at once (paste a list or import a CSV)</summary>
+        <label for="bulk-input">One person per line, as <code>Name, email</code> or <code>Name &lt;email&gt;</code></label>
+        <textarea id="bulk-input" rows="6" placeholder="Alice Tan, alice@company.com&#10;Budi Santoso, budi@company.com"></textarea>
+        <div class="row">
+          <button type="button" id="bulk-add" class="btn">Add from list</button>
+          <label class="btn file-btn">
+            Import CSV file
+            <input type="file" id="csv-file" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
+          </label>
+        </div>
+      </details>
+
+      <p id="people-msg" class="msg" role="status" aria-live="polite"></p>
+
+      <ul id="people-list" class="people-list" aria-label="Participants"></ul>
+      <p id="people-empty" class="empty">No one yet. Add at least 3 people.</p>
+
+      <div class="actions">
+        <button type="button" class="btn ghost danger" id="clear-people">Remove everyone</button>
+        <button type="button" class="btn primary" data-goto="rules">Next: Rules →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: exclusion rules -->
+    <section class="panel" role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" tabindex="0" hidden>
+      <h2>Who shouldn't draw each other?</h2>
+      <p class="hint">Optional. For example, couples, or people who sit next to each other. A rule works both ways.</p>
+
+      <form id="rule-form" class="add-form">
+        <div class="field">
+          <label for="rule-a">Person</label>
+          <select id="rule-a" required></select>
+        </div>
+        <span class="rule-x" aria-hidden="true">✕</span>
+        <div class="field">
+          <label for="rule-b">can't draw</label>
+          <select id="rule-b" required></select>
+        </div>
+        <button type="submit" class="btn primary">Add rule</button>
+      </form>
+
+      <p id="rules-msg" class="msg" role="status" aria-live="polite"></p>
+      <ul id="rules-list" class="rules-list" aria-label="Rules"></ul>
+      <p id="rules-empty" class="empty">No rules. Anyone can draw anyone.</p>
+
+      <div class="actions">
+        <button type="button" class="btn ghost" data-goto="people">← People</button>
+        <button type="button" class="btn primary" data-goto="email">Next: Email setup →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Google Apps Script settings -->
+    <section class="panel" role="tabpanel" id="panel-email" aria-labelledby="tab-email" tabindex="0" hidden>
+      <h2>Email setup</h2>
+      <p class="hint">Only needed for <strong>Live</strong> mode. Trial mode works without it. These settings are saved in this browser only.</p>
+
+      <form id="settings-form" class="settings">
+        <div class="field">
+          <label for="event-name">Event name <span class="sub">(used in the email subject)</span></label>
+          <input id="event-name" name="eventName" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="script-url">Apps Script web app URL</label>
+          <input id="script-url" name="scriptUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="script-token">Access token <span class="sub">(the TOKEN script property)</span></label>
+          <div class="row">
+            <input id="script-token" name="token" type="password" autocomplete="off">
+            <button type="button" class="btn" id="toggle-token" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="admin-email">Your email <span class="sub">(for sample emails)</span></label>
+          <input id="admin-email" name="adminEmail" type="email" autocomplete="off">
+        </div>
+      </form>
+
+      <div class="row">
+        <button type="button" class="btn" id="test-connection">Test connection</button>
+        <button type="button" class="btn" id="send-sample">Send a sample email to me</button>
+      </div>
+      <p id="email-msg" class="msg" role="status" aria-live="polite"></p>
+
+      <details class="setup-steps">
+        <summary>How to set up Google Apps Script (about 5 minutes)</summary>
+        <ol>
+          <li>Go to <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> and create a <strong>New project</strong>.</li>
+          <li>Replace the code with the contents of <code>apps-script.gs</code> from this folder, then save.</li>
+          <li>Open <strong>Project Settings</strong> (gear icon) → <strong>Script properties</strong> → add property <code>TOKEN</code> with a long random value. Use the button below to make one.</li>
+          <li>Back in the editor, choose the <code>authorize</code> function and click <strong>Run</strong>. Allow access when Google asks.</li>
+          <li><strong>Deploy → New deployment</strong> → type <strong>Web app</strong>. Set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>, then click Deploy.</li>
+          <li>Copy the <strong>Web app URL</strong> into the field above, paste the token, then click <strong>Test connection</strong>.</li>
+        </ol>
+        <div class="row">
+          <button type="button" class="btn" id="gen-token">Generate a token</button>
+          <code id="gen-token-out" class="token-out" aria-live="polite"></code>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button type="button" class="btn ghost" data-goto="rules">← Rules</button>
+        <button type="button" class="btn primary" data-goto="draw">Next: Draw →</button>
+      </div>
+    </section>
+
+    <!-- Step 4: draw, preview, send, admin list -->
+    <section class="panel" role="tabpanel" id="panel-draw" aria-labelledby="tab-draw" tabindex="0" hidden>
+      <h2>Draw names</h2>
+
+      <fieldset class="mode-switch">
+        <legend>Mode</legend>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="trial">
+          <span><strong>🧪 Trial</strong><br><small>Nothing is sent. Preview the emails and redraw as often as you like.</small></span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="live">
+          <span><strong>📨 Live</strong><br><small>Sends real emails to everyone through Google Apps Script.</small></span>
+        </label>
+      </fieldset>
+
+      <div class="row">
+        <button type="button" class="btn primary big" id="draw-btn">🎲 Draw names</button>
+        <button type="button" class="btn ghost danger" id="start-over" hidden>Start over</button>
+      </div>
+      <p id="draw-msg" class="msg" role="status" aria-live="polite"></p>
+
+      <div id="stage" class="stage" aria-hidden="true"></div>
+
+      <!-- Trial: email previews -->
+      <div id="trial-results" hidden>
+        <h3>Email previews</h3>
+        <p class="hint">This is exactly what each person would get. Open one to read it.</p>
+        <div id="previews" class="previews"></div>
+      </div>
+
+      <!-- Live: sending -->
+      <div id="live-results" hidden>
+        <h3>Send emails</h3>
+        <div class="progress-wrap">
+          <progress id="send-progress" max="1" value="0" aria-label="Emails sent"></progress>
+          <span id="send-progress-text"></span>
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary" id="send-all">📨 Send all emails</button>
+          <button type="button" class="btn" id="retry-failed" hidden>Retry failed</button>
+        </div>
+        <table class="status-table">
+          <caption class="visually-hidden">Email delivery status</caption>
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody id="status-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Admin: full list -->
+      <section id="admin" class="admin" hidden aria-labelledby="admin-title">
+        <h3 id="admin-title">Admin: full exchange list</h3>
+        <p class="hint">Hidden so it doesn't show by accident. If you're taking part too, this spoils your surprise.</p>
+        <div class="row">
+          <button type="button" class="btn" id="reveal-btn" aria-expanded="false" aria-controls="admin-list">👀 Reveal full list</button>
+          <button type="button" class="btn" id="export-csv">⬇ Export CSV</button>
+        </div>
+        <div id="admin-list" hidden>
+          <table class="admin-table">
+            <caption class="visually-hidden">Who gives to whom</caption>
+            <thead><tr><th scope="col">Giver</th><th scope="col" aria-hidden="true"></th><th scope="col">Gives a present to</th></tr></thead>
+            <tbody id="admin-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button value="cancel" class="btn ghost" autofocus>Cancel</button>
+        <button value="ok" class="btn primary" id="confirm-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="draw.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
